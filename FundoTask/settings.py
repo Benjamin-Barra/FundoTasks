@@ -27,7 +27,7 @@ SECRET_KEY = 'django-insecure-jct&=d^bv7%pjs$768-p+zj#*b9r691+i34_f3t9_3)n0pwwkz
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["192.168.1.4", "127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ["192.168.1.10", "127.0.0.1", "localhost"]
 
 
 # Application definition
@@ -86,7 +86,7 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD"),
         "HOST": config("DB_HOST", default="127.0.0.1"),
         "PORT": config("DB_PORT", default="1521"),
-    }
+    },
 }
 
 
@@ -107,6 +107,24 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+
+# PARA ARDUINO Y MANDAR MAILS
+
+SENSOR_API_KEY = config("SENSOR_API_KEY")
+
+EMAIL_HOST_USER = "barradiazbenjamin@gmail.com"
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
+
+
+ 
+
+
+
 
 AUTHENTICATION_BACKENDS = ['django.contrib.auth.backends.AllowAllUsersModelBackend']
 
@@ -139,3 +157,8 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+
+
+

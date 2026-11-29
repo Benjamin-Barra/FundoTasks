@@ -45,6 +45,7 @@ def ver_mis_tareasView(request):
     return render(request, "tareas.html", {"pendientes": pendientes,"completadas": completadas,})
 
 @login_required
+@staff_required
 def asignar_tareaView(request):
     if request.method == "POST":
         form = AsignarTareaForm(request.POST)

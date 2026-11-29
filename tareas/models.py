@@ -12,6 +12,7 @@ class Tarea(models.Model):
     
     def __str__(self):
         return self.nombreTarea
+
     
 class AsignacionTarea(models.Model):
     class EstadoTarea(models.TextChoices):
@@ -28,3 +29,5 @@ class AsignacionTarea(models.Model):
     
     def __str__(self):
         return f"{self.tarea} -> {self.personal} ({self.get_estadoAsignacion_display()})"
+    
+    

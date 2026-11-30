@@ -1,4 +1,6 @@
 from django.db import models
+from datetime import timedelta
+from django.utils import timezone
 
 
 class Cisterna(models.Model):
@@ -23,7 +25,6 @@ class Cisterna(models.Model):
         return self.EstadoAlerta.CRITICO
 
     def evaluarAlertas(self, lectura):
-        """Devuelve True si el estado cambió (hay que avisar)."""
         anterior = self.estadoAlerta
         nuevo = self.estadoSegunPorcentaje(lectura.porcentajeLlenado)
 
@@ -38,6 +39,21 @@ class Cisterna(models.Model):
             descripcion=f"Cisterna {anterior} → {nuevo} ({lectura.porcentajeLlenado}%)",
         )
         return True
+    
+    def estado_actual(self):
+        lectura = self.lecturasensor_set.order_by('-fechaHora').first()
+        if not lectura:
+            return None
+
+        porcentaje = lectura.porcentajeLlenado
+        return {
+            'porcentaje': porcentaje,
+            'litros': round(self.capacidad * porcentaje / 100),
+            'capacidad': round(self.capacidad),
+            'estado': self.estadoSegunPorcentaje(porcentaje).value,
+            'fecha': lectura.fechaHora,
+            'desactualizada': timezone.now() - lectura.fechaHora > timedelta(minutes=10),
+        }
     
     @classmethod
     def obtener(cls):

@@ -13,6 +13,7 @@ from .forms import LoginForm, RegistroForm, ActualizarUsuariosForm , RegistroPer
 from tareas.models import AsignacionTarea
 
 from .models import Personal, Usuario, Asistencia
+from cisterna.models import Cisterna
 
 from core.decoradores import staff_required
 
@@ -105,13 +106,50 @@ class EditarUsuarioView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 @login_required
 def inicio_view(request):
     hoy = timezone.localdate()
-    personal = Personal.objects.filter(usuario=request.user).first()
+    user = request.user
+    personal = Personal.objects.filter(usuario=user).first()
 
-    tareas_hoy = AsignacionTarea.objects.filter(personal=personal, tarea__fechaProgramada=hoy).select_related('tarea') if personal else AsignacionTarea.objects.none()
+    if personal:
+        tareas_hoy = (
+            AsignacionTarea.objects
+            .filter(personal=personal, tarea__fechaProgramada=hoy)
+            .select_related('tarea')
+            .order_by('-estadoAsignacion', 'tarea__nombreTarea') 
+        )
+    else:
+        tareas_hoy = AsignacionTarea.objects.none()
 
-    ya_marco = bool(personal) and Asistencia.objects.filter(personal=personal, fecha=hoy, estadoAsistencia=True).exists()
+    ya_marco = bool(personal) and Asistencia.objects.filter(
+        personal=personal, fecha=hoy, estadoAsistencia=True
+    ).exists()
 
-    return render(request, 'inicio.html', {'personal': personal,'tareas_hoy': tareas_hoy,'ya_marco': ya_marco,'hoy': hoy,})
+    contexto = {
+        'personal': personal,
+        'tareas_hoy': tareas_hoy,
+        'ya_marco': ya_marco,
+        'hoy': hoy,
+    }
+
+    if user.puede_administrar:
+        de_hoy = AsignacionTarea.objects.filter(tarea__fechaProgramada=hoy)
+
+        contexto['agua'] = Cisterna.obtener().estado_actual()
+        contexto['resumen'] = {
+            'hoy_total': de_hoy.count(),
+            'hoy_completadas': de_hoy.filter(
+                estadoAsignacion=AsignacionTarea.EstadoTarea.COMPLETADA).count(),
+            'vencidas': AsignacionTarea.objects.filter(estadoAsignacion=AsignacionTarea.EstadoTarea.PENDIENTE, tarea__fechaProgramada__lt=hoy,).count()
+        }
+        contexto['asistencia_presentes'] = Asistencia.objects.filter(
+            fecha=hoy,
+            estadoAsistencia=True,
+            personal__usuario__cargo=Usuario.Cargo.TRABAJADOR,
+        ).count()
+        
+        
+        contexto['asistencia_total'] = (Personal.objects.filter(usuario__cargo=Usuario.Cargo.TRABAJADOR).exclude(estado='inactivo').count())
+
+    return render(request, 'inicio.html', contexto)
 
 @staff_required
 def listado_usuarios(request):

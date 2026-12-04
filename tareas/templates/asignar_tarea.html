@@ -6,16 +6,18 @@
 
 {% block content %}
 
-<div class="mx-auto max-w-xl space-y-6">
+<div class=" max-w-xl space-y-6">
 
     <!-- Encabezado -->
-    <div>
-        <h2 class="text-2xl font-bold text-slate-800">
-            {{ titulo|default:"Asignar una tarea" }}
-        </h2>
-        <p class="mt-1 text-sm text-slate-500">
-            Selecciona al personal y la tarea que deseas asignar.
-        </p>
+    <div class="flex">
+        <div class="text-seccion">
+            <h2 class="text-2xl font-bold text-slate-800">
+                {{ titulo|default:"Asignar una tarea" }}
+            </h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Selecciona al personal y la tarea que deseas asignar.
+            </p>
+        </div>
     </div>
 
     <!-- Formulario -->

@@ -21,119 +21,64 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen flex">
 
     {% if user.is_authenticated %}
-    <!-- SIDEBAR (solo escritorio) -->
-    <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between h-screen sticky top-0 overflow-y-auto">
-        <div>
-            <div class="px-5 py-6">
+        <!-- SIDEBAR (solo escritorio) -->
+        <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col h-screen sticky top-0 overflow-y-auto">
+
+            <!-- Marca (lleva al dashboard) -->
+            <a href="{% url 'usuarios:inicio' %}" class="block px-5 py-6 focus:outline-none focus:ring-4 focus:ring-emerald-200">
                 <span class="font-extrabold text-slate-900 text-xl block">FundoTasks</span>
                 <span class="text-sm font-semibold text-emerald-600">Fundo San Carlos</span>
-            </div>
+            </a>
 
             <nav class="px-3 space-y-1">
+
                 <a href="{% url 'usuarios:inicio' %}"
-                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
-                   {% if request.resolver_match.url_name == 'inicio' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
-                    <i class='bx bx-home text-xl'></i> Inicio
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-home text-xl' ></i> Inicio
                 </a>
+
+                <a href="{% url 'tareas:calendario' %}"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-calendar text-xl'></i> Calendario
+                </a>
+
+                <!-- Tareas: el trabajador ve las suyas; admin/supervisor, la gestión -->
+                <a href="{% url 'tareas:ini_tareas' %}"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
+                {% if request.resolver_match.app_name == 'tareas' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-list-check text-xl'></i> Tareas
+                </a>
+
+                <!-- TODO: cambiar href="#" por la url del sensor -->
+                <a href="#"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-water text-xl'></i> Sensor estanque
+                </a>
+
+                {% if user.puede_administrar %}
+                <!-- TODO: cambiar href="#" por la url de alertas -->
+                <a href="#"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-bell text-xl'></i> Alertas
+                </a>
+
+                <a href="{% url 'usuarios:list_personal' %}"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
+                {% if request.resolver_match.url_name == 'list_personal' or request.resolver_match.url_name == 'regis_personal' or request.resolver_match.url_name == 'perfil_personal' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-group text-xl'></i> Personal
+                </a>
+                {% endif %}
 
                 {% if user.cargo == 'trabajador' %}
-                <a href="{% url 'tareas:ini_tareas' %}"
-                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
-                   {% if request.resolver_match.url_name == 'ini_tareas' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
-                    <i class='bx bx-list-check text-xl'></i> Mis tareas
-                </a>
-
                 <!-- TODO: cambiar por la url de asistencia -->
                 <a href="{% url 'usuarios:inicio' %}"
-                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
                     <i class='bx bx-time text-xl'></i> Asistencia
                 </a>
                 {% endif %}
-
-                {% if user.puede_administrar %}
-                <details class="group" {% if '/administracion/' in request.path or request.resolver_match.app_name == 'tareas' %}open{% endif %}>
-                    <summary class="flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium text-slate-700 hover:bg-slate-50 cursor-pointer list-none">
-                        <span class="flex items-center gap-3"><i class='bx bx-cog text-xl'></i> Administración</span>
-                        <i class='bx bx-chevron-down text-xl transition-transform group-open:rotate-180'></i>
-                    </summary>
-
-                    <div class="mt-1 ml-4 pl-3 border-l-2 border-slate-200 space-y-1">
-                        <p class="px-3 pt-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Tareas</p>
-                        <a href="{% url 'tareas:cre_tarea' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'cre_tarea' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-plus-circle text-lg'></i> Crear tarea
-                        </a>
-                        <a href="{% url 'tareas:asign_tarea' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'asign_tarea' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-task text-lg'></i> Asignar tareas
-                        </a>
-
-                        <p class="px-3 pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Personal</p>
-                        <a href="{% url 'usuarios:list_personal' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'list_personal' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-list-ul text-lg'></i> Listado de personal
-                        </a>
-                        <a href="{% url 'usuarios:regis_personal' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'regis_personal' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-user-plus text-lg'></i> Registrar personal
-                        </a>
-
-                        <p class="px-3 pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Usuarios</p>
-                        <a href="{% url 'usuarios:list_usuarios' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'list_usuarios' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-group text-lg'></i> Listado de usuarios
-                        </a>
-                        <a href="{% url 'usuarios:register' %}"
-                           class="flex items-center gap-2 px-3 py-2.5 rounded-lg text-base
-                           {% if request.resolver_match.url_name == 'register' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50{% endif %}">
-                            <i class='bx bx-user-circle text-lg'></i> Crear usuario
-                        </a>
-                    </div>
-                </details>
-                {% endif %}
             </nav>
-        </div>
-
-        <!-- PERFIL (ver perfil / cerrar sesión) -->
-        <div class="px-3 py-4 border-t border-slate-100">
-            <details id="menu-perfil" class="group relative">
-                <summary class="flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer list-none hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl font-extrabold text-emerald-700">
-                        {{ user.email|first|upper }}
-                    </span>
-                    <span class="min-w-0 flex-1">
-                        <span class="block truncate text-base font-bold text-slate-800">
-                            {% if user.personal %}{{ user.personal.nombre }}{% else %}{{ user.email }}{% endif %}
-                        </span>
-                        <span class="block text-sm font-semibold text-emerald-700">{{ user.get_cargo_display }}</span>
-                    </span>
-                    <i class='bx bx-chevron-up text-xl text-slate-500 transition-transform group-open:rotate-180'></i>
-                </summary>
-
-                <div class="absolute bottom-full left-0 right-0 mb-2 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg">
-                    {% if user.personal %}
-                    <a href="{% url 'usuarios:perfil_personal' user.personal.id %}"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                        <i class='bx bx-user text-xl'></i> Ver perfil
-                    </a>
-                    {% endif %}
-                    <form method="post" action="{% url 'usuarios:logout' %}">
-                        {% csrf_token %}
-                        <button type="submit"
-                                class="w-full flex items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-4 focus:ring-rose-200">
-                            <i class='bx bx-log-out text-xl'></i> Cerrar sesión
-                        </button>
-                    </form>
-                </div>
-            </details>
-        </div>
-    </aside>
-    {% endif %}
+        </aside>
+        {% endif %}
 
     <!-- CONTENIDO -->
     <div class="flex-1 flex flex-col min-w-0">
@@ -146,10 +91,45 @@
                     {% block panel %}Panel{% endblock %}
                 </span>
             </div>
-            <div class="text-right min-w-0">
-                <p class="text-sm font-extrabold text-slate-800 truncate max-w-[10rem] md:max-w-none">{{ user.email }}</p>
+
+            <!-- Móvil: texto simple como antes -->
+            <div class="md:hidden text-right min-w-0">
+                <p class="text-sm font-extrabold text-slate-800 truncate max-w-[10rem]">{{ user.email }}</p>
                 <p class="text-sm font-semibold text-emerald-700">{{ user.get_cargo_display }}</p>
             </div>
+
+            <!-- Escritorio: botón de perfil con menú desplegable -->
+            <details id="menu-perfil" class="hidden md:block group relative">
+                <summary class="flex items-center gap-3 pl-3 pr-2 py-2 rounded-xl cursor-pointer list-none hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <span class="text-right min-w-0">
+                        <span class="block text-sm font-extrabold text-slate-800 truncate max-w-[16rem]">
+                            {% if user.personal %}{{ user.personal.nombre }}{% else %}{{ user.email }}{% endif %}
+                        </span>
+                        <span class="block text-sm font-semibold text-emerald-700">{{ user.get_cargo_display }}</span>
+                    </span>
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl font-extrabold text-emerald-700">
+                        {{ user.email|first|upper }}
+                    </span>
+                    <i class='bx bx-chevron-down text-xl text-slate-500 transition-transform group-open:rotate-180'></i>
+                </summary>
+
+                <div class="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg">
+                    <p class="px-3 pt-2 pb-3 text-sm font-semibold text-slate-500 truncate border-b border-slate-100 mb-2">{{ user.email }}</p>
+                    {% if user.personal %}
+                    <a href="{% url 'usuarios:perfil_personal' user.personal.id %}"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                        <i class='bx bx-user text-xl'></i> Ver perfil
+                    </a>
+                    {% endif %}
+                    <form method="post" action="{% url 'usuarios:logout' %}">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="w-full flex items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-4 focus:ring-rose-200">
+                            <i class='bx bx-log-out text-xl'></i> Cerrar sesión
+                        </button>
+                    </form>
+                </div>
+            </details>
         </header>
         {% endif %}
 

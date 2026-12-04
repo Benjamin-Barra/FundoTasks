@@ -14,6 +14,10 @@
                 {{ personal|length }} registro{{ personal|length|pluralize }}
             </p>
         </div>
+        <a href="{% url 'usuarios:register' %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-200 text-white text-sm font-medium hover:bg-emerald-700">
+            <i class='bx bx-user-plus'></i> Registrar Usuario
+        </a>
         <a href="{% url 'usuarios:regis_personal' %}"
            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">
             <i class='bx bx-user-plus'></i> Registrar personal

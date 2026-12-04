@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_date
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -10,16 +11,47 @@ from core.decoradores import staff_required
 from .models import AsignacionTarea
 from .forms import CrearTareaForm, AsignarTareaForm
 
+def _fecha_o_none(valor):
+    """Convierte 'YYYY-MM-DD' a date. Si viene vacío o inválido, devuelve None."""
+    try:
+        return parse_date(valor) if valor else None
+    except ValueError:
+        return None
 
 @login_required
 def ver_mis_tareasView(request):
-    mis_asignaciones = (AsignacionTarea.objects.filter(personal__usuario=request.user).select_related('tarea'))
+    qs = (AsignacionTarea.objects.select_related('tarea', 'personal__usuario'))
 
-    pendientes = (mis_asignaciones.filter(estadoAsignacion=AsignacionTarea.EstadoTarea.PENDIENTE).order_by('tarea__fechaProgramada'))
+    fecha_desde = request.GET.get('desde', '')
+    fecha_hasta = request.GET.get('hasta', '')
+    desde = _fecha_o_none(fecha_desde)
+    hasta = _fecha_o_none(fecha_hasta)
+
+    if desde:
+        qs = qs.filter(tarea__fechaProgramada__gte=desde)
+    if hasta:
+        qs = qs.filter(tarea__fechaProgramada__lte=hasta)
+
+    todas = list(qs.order_by('tarea__fechaProgramada'))
+
+    for a in todas:
+        a.es_mia = a.personal.usuario_id == request.user.pk
+
     
-    completadas = (mis_asignaciones.filter(estadoAsignacion=AsignacionTarea.EstadoTarea.COMPLETADA).order_by('-tarea__fechaProgramada'))
+    todas.sort(key=lambda a: (not a.es_mia, a.completada))
 
-    return render(request, "tareas.html", {"pendientes": pendientes,"completadas": completadas,"hoy": timezone.localdate()})
+    mias = [a for a in todas if a.es_mia]
+
+    base = todas if request.user.puede_administrar else mias
+
+    contexto = {
+        "tareas_totales": len(base),
+        "total_pendientes": sum(1 for a in base if a.estadoAsignacion == AsignacionTarea.EstadoTarea.PENDIENTE),
+        "total_completadas": sum(1 for a in base if a.completada),
+    }
+
+    return render(request, "tareas.html", { "contexto": contexto, "asignaciones": todas, "fecha_desde": fecha_desde, "fecha_hasta": fecha_hasta, "hoy": timezone.localdate(),})
+
 
 
 @login_required
@@ -54,20 +86,33 @@ def asignar_tareaView(request):
     return render(request, "asignar_tarea.html", {"form": form})
 
 
-@require_POST
 @login_required
+@require_POST
 def completar_tarea(request, id):
-    asignacion = get_object_or_404(AsignacionTarea.objects.select_related('tarea'),id=id,personal__usuario=request.user)
-    
+    asignacion = get_object_or_404( AsignacionTarea.objects.select_related('tarea'), id=id, personal__usuario=request.user,)
     try:
         asignacion.completar()
     except ValidationError as e:
-        return JsonResponse({'error': e.messages[0]}, status=400)
-    return JsonResponse({'ok': True})
-
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, "Tarea completada")
+    return redirect("tareas:ini_tareas")
 
 @login_required
 @staff_required
+@require_POST
+def cancelar_tarea(request, id):
+    asignacion = get_object_or_404(AsignacionTarea.objects.select_related('tarea'), id=id)
+    try:
+        asignacion.cancelar()
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    else:
+        messages.success(request, "Tarea cancelada")
+    return redirect("tareas:ini_tareas")
+    
+
+@login_required
 def calendario_view(request):
     return render(request, "calendario.html")
 

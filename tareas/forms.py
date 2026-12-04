@@ -9,11 +9,12 @@ from usuarios.models import Personal
 class CrearTareaForm(forms.ModelForm):
     class Meta:
         model = Tarea
-        fields = ('nombreTarea', 'descripcion', 'fechaProgramada')
+        fields = ('nombreTarea', 'descripcion','tipo_tarea_tiempo', 'fechaProgramada')
         labels = {
             'nombreTarea': 'Nombre de la tarea',
             'descripcion': 'Descripción',
             'fechaProgramada': 'Fecha programada',
+            'tipo_tarea_tiempo': 'Tipo de Tarea'
         }
         widgets = {
             'nombreTarea': forms.TextInput(attrs={'placeholder': 'Ingrese el nombre de la tarea'}),

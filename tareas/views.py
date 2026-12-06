@@ -1,15 +1,22 @@
+from datetime import timedelta
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.decoradores import staff_required
-from .models import AsignacionTarea
+from .models import Tarea, EjecucionTarea
 from .forms import CrearTareaForm, AsignarTareaForm
+from .services import generar_ejecuciones
+
+MAX_DIAS = 31
+
 
 def _fecha_o_none(valor):
     """Convierte 'YYYY-MM-DD' a date. Si viene vacío o inválido, devuelve None."""
@@ -18,45 +25,92 @@ def _fecha_o_none(valor):
     except ValueError:
         return None
 
+
+def _rango(request):
+    """Lee desde/hasta del GET. Sin filtro = solo hoy. Máximo MAX_DIAS."""
+    hoy = timezone.localdate()
+    desde = _fecha_o_none(request.GET.get('desde', ''))
+    hasta = _fecha_o_none(request.GET.get('hasta', ''))
+
+    if not desde:
+        desde = hasta or hoy
+    if not hasta:
+        hasta = desde
+    if hasta < desde:
+        desde, hasta = hasta, desde
+    hasta = min(hasta, desde + timedelta(days=MAX_DIAS))
+    return desde, hasta
+
+
+def _volver(request, defecto):
+    """Vuelve a la página de origen (campo 'next') si es segura; si no, al destino por defecto."""
+    destino = request.POST.get('next', '')
+    if destino and url_has_allowed_host_and_scheme(
+        destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(destino)
+    return redirect(defecto)
+
+
 @login_required
 def ver_mis_tareasView(request):
-    qs = (AsignacionTarea.objects.select_related('tarea', 'personal__usuario'))
+    desde, hasta = _rango(request)  # sin filtro = solo hoy
 
-    fecha_desde = request.GET.get('desde', '')
-    fecha_hasta = request.GET.get('hasta', '')
-    desde = _fecha_o_none(fecha_desde)
-    hasta = _fecha_o_none(fecha_hasta)
+    generar_ejecuciones(desde, hasta)
 
-    if desde:
-        qs = qs.filter(tarea__fechaProgramada__gte=desde)
-    if hasta:
-        qs = qs.filter(tarea__fechaProgramada__lte=hasta)
+    todas = list(
+        EjecucionTarea.objects
+        .select_related('asignacion__tarea', 'asignacion__personal__usuario')
+        .filter(fecha__range=(desde, hasta))
+    )
 
-    todas = list(qs.order_by('tarea__fechaProgramada'))
+    for e in todas:
+        e.es_mia = e.asignacion.personal.usuario_id == request.user.pk
 
-    for a in todas:
-        a.es_mia = a.personal.usuario_id == request.user.pk
+    # Primero las mías, luego pendientes antes que completadas, luego por fecha
+    todas.sort(key=lambda e: (not e.es_mia, e.completada, e.fecha))
 
-    
-    todas.sort(key=lambda a: (not a.es_mia, a.completada))
-
-    mias = [a for a in todas if a.es_mia]
-
+    mias = [e for e in todas if e.es_mia]
     base = todas if request.user.puede_administrar else mias
 
     contexto = {
         "tareas_totales": len(base),
-        "total_pendientes": sum(1 for a in base if a.estadoAsignacion == AsignacionTarea.EstadoTarea.PENDIENTE),
-        "total_completadas": sum(1 for a in base if a.completada),
+        "total_pendientes": sum(1 for e in base if e.estadoEjecucion == EjecucionTarea.EstadoTarea.PENDIENTE),
+        "total_completadas": sum(1 for e in base if e.completada),
     }
 
-    return render(request, "tareas.html", { "contexto": contexto, "asignaciones": todas, "fecha_desde": fecha_desde, "fecha_hasta": fecha_hasta, "hoy": timezone.localdate(),})
+    # Agrupar por momento del turno: inicio -> durante -> fin
+    grupos = {}
+    for valor, etiqueta in Tarea.MomentoTurno.choices:
+        grupos[etiqueta] = [e for e in todas if e.asignacion.tarea.momentoTurno == valor]
 
+    hay_filtro = bool(request.GET.get('desde') or request.GET.get('hasta'))
+
+    return render(request, "tareas.html", {
+        "contexto": contexto,
+        "grupos": grupos,
+        # Para los inputs: vacíos si no hay filtro
+        "fecha_desde": request.GET.get('desde', ''),
+        "fecha_hasta": request.GET.get('hasta', ''),
+        # Para el texto "Mostrando..."
+        "rango_desde": desde,
+        "rango_hasta": hasta,
+        "hoy": timezone.localdate(),
+        "hay_filtro": hay_filtro,
+        "hay_tareas": bool(todas),
+    })
 
 
 @login_required
 @staff_required
 def crear_tareaView(request):
+
+    tareas = Tarea.objects.all()
+
+    grupos = {}
+    for valor, etiqueta in Tarea.MomentoTurno.choices:
+        grupos[etiqueta] = [t for t in tareas if t.momentoTurno == valor]
+
     if request.method == 'POST':
         form = CrearTareaForm(request.POST)
         if form.is_valid():
@@ -67,7 +121,7 @@ def crear_tareaView(request):
     else:
         form = CrearTareaForm()
 
-    return render(request, "crear_editar_tarea.html", {"form": form})
+    return render(request, "crear_editar_tarea.html", {"form": form, "grupos": grupos})
 
 
 @login_required
@@ -89,28 +143,36 @@ def asignar_tareaView(request):
 @login_required
 @require_POST
 def completar_tarea(request, id):
-    asignacion = get_object_or_404( AsignacionTarea.objects.select_related('tarea'), id=id, personal__usuario=request.user,)
+    ejecucion = get_object_or_404(
+        EjecucionTarea.objects.select_related('asignacion__tarea'),
+        id=id,
+        asignacion__personal__usuario=request.user,
+    )
     try:
-        asignacion.completar()
+        ejecucion.completar()
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
         messages.success(request, "Tarea completada")
-    return redirect("tareas:ini_tareas")
+    return _volver(request, "tareas:ini_tareas")
+
 
 @login_required
 @staff_required
 @require_POST
 def cancelar_tarea(request, id):
-    asignacion = get_object_or_404(AsignacionTarea.objects.select_related('tarea'), id=id)
+    ejecucion = get_object_or_404(
+        EjecucionTarea.objects.select_related('asignacion__tarea'),
+        id=id,
+    )
     try:
-        asignacion.cancelar()
+        ejecucion.cancelar()
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
         messages.success(request, "Tarea cancelada")
-    return redirect("tareas:ini_tareas")
-    
+    return _volver(request, "tareas:ini_tareas")
+
 
 @login_required
 def calendario_view(request):
@@ -120,22 +182,31 @@ def calendario_view(request):
 @login_required
 @staff_required
 def eventos_calendario(request):
-    inicio = request.GET.get('start', '')[:10]
-    fin = request.GET.get('end', '')[:10]
+    inicio = _fecha_o_none(request.GET.get('start', '')[:10])
+    fin = _fecha_o_none(request.GET.get('end', '')[:10])
     if not inicio or not fin:
         return JsonResponse({'error': 'Faltan start y end'}, status=400)
 
-    asignaciones = (
-        AsignacionTarea.objects
-        .select_related('tarea', 'personal')
-        .filter(tarea__fechaProgramada__range=(inicio, fin))
+    fin = min(fin, inicio + timedelta(days=62))   # un mes en el calendario cubre hasta ~42 días
+    generar_ejecuciones(inicio, fin)
+
+    ejecuciones = (
+        EjecucionTarea.objects
+        .select_related('asignacion__tarea', 'asignacion__personal')
+        .filter(fecha__range=(inicio, fin))
     )
 
+    colores = {
+        EjecucionTarea.EstadoTarea.COMPLETADA: '#2e7d32',
+        EjecucionTarea.EstadoTarea.PENDIENTE: '#f9a825',
+        EjecucionTarea.EstadoTarea.CANCELADA: '#9e9e9e',
+    }
+
     eventos = [{
-        'title': f"{a.tarea.nombreTarea} · {a.personal}",
-        'start': a.tarea.fechaProgramada.isoformat(),
+        'title': f"{e.asignacion.tarea.nombreTarea} · {e.asignacion.personal}",
+        'start': e.fecha.isoformat(),
         'allDay': True,
-        'color': '#2e7d32' if a.estadoAsignacion == AsignacionTarea.EstadoTarea.COMPLETADA else '#f9a825',
-    } for a in asignaciones]
+        'color': colores[e.estadoEjecucion],
+    } for e in ejecuciones]
 
     return JsonResponse(eventos, safe=False)

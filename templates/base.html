@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}FundoTasks{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Breakpoint extra para pantallas muy anchas (se usa como 3xl:)
+        tailwind.config = { theme: { extend: { screens: { '3xl': '1700px' } } } };
+    </script>
 
     <!-- PARA LOS ICONOS -->
     <script src="https://unpkg.com/boxicons@2.1.4/dist/boxicons.js"></script>
@@ -16,13 +20,22 @@
         #menu-mas[open]::backdrop { animation: sheet-fade .25s ease-out; }
         @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
         @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            #menu-mas[open], #menu-mas[open]::backdrop { animation: none; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex">
 
+    <a href="#contenido"
+       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-emerald-700 focus:shadow-lg">
+        Saltar al contenido
+    </a>
+
     {% if user.is_authenticated %}
+    {% with ruta=request.resolver_match.url_name %}
         <!-- SIDEBAR (solo escritorio) -->
-        <aside class="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col h-screen sticky top-0 overflow-y-auto">
+        <aside class="hidden md:flex w-64 shrink-0 bg-white border-r border-slate-200 flex-col h-screen sticky top-0 overflow-y-auto">
 
             <!-- Marca (lleva al dashboard) -->
             <a href="{% url 'usuarios:inicio' %}" class="block px-5 py-6 focus:outline-none focus:ring-4 focus:ring-emerald-200">
@@ -30,55 +43,56 @@
                 <span class="text-sm font-semibold text-emerald-600">Fundo San Carlos</span>
             </a>
 
-            <nav class="px-3 space-y-1">
+            <nav aria-label="Navegación principal" class="px-3 space-y-1">
 
                 <a href="{% url 'usuarios:inicio' %}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <i class='bx bx-home text-xl' ></i> Inicio
+                   {% if ruta == 'inicio' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'inicio' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-home text-xl' aria-hidden="true"></i> Inicio
                 </a>
 
                 <a href="{% url 'tareas:calendario' %}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <i class='bx bx-calendar text-xl'></i> Calendario
+                   {% if ruta == 'calendario' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'calendario' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-calendar text-xl' aria-hidden="true"></i> Calendario
                 </a>
 
-                <!-- Tareas: el trabajador ve las suyas; admin/supervisor, la gestión -->
                 <a href="{% url 'tareas:ini_tareas' %}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
-                {% if request.resolver_match.app_name == 'tareas' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
-                    <i class='bx bx-list-check text-xl'></i> Tareas
+                   {% if ruta == 'ini_tareas' or ruta == 'cre_tarea' or ruta == 'asign_tarea' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'ini_tareas' or ruta == 'cre_tarea' or ruta == 'asign_tarea' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-list-check text-xl' aria-hidden="true"></i> Tareas
                 </a>
 
-                <!-- TODO: cambiar href="#" por la url del sensor -->
-                <a href="#"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <i class='bx bx-water text-xl'></i> Sensor estanque
+                <a href="{% url 'usuarios:cisterna' %}"
+                   {% if ruta == 'cisterna' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'cisterna' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-water text-xl' aria-hidden="true"></i> Sensor estanque
                 </a>
 
                 {% if user.puede_administrar %}
-                <!-- TODO: cambiar href="#" por la url de alertas -->
+                <!-- TODO: cambiar href="#" por la url de alertas y encenderlo con su ruta -->
                 <a href="#"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <i class='bx bx-bell text-xl'></i> Alertas
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-bell text-xl' aria-hidden="true"></i> Alertas
                 </a>
 
                 <a href="{% url 'usuarios:list_personal' %}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200
-                {% if request.resolver_match.url_name == 'list_personal' or request.resolver_match.url_name == 'regis_personal' or request.resolver_match.url_name == 'perfil_personal' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
-                    <i class='bx bx-group text-xl'></i> Personal
+                   {% if ruta == 'list_personal' or ruta == 'regis_personal' or ruta == 'perfil_personal' or ruta == 'edit_personal' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'list_personal' or ruta == 'regis_personal' or ruta == 'perfil_personal' or ruta == 'edit_personal' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-group text-xl' aria-hidden="true"></i> Personal
                 </a>
-                {% endif %}
 
-                {% if user.cargo == 'trabajador' %}
-                <!-- TODO: cambiar por la url de asistencia -->
-                <a href="{% url 'usuarios:inicio' %}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                    <i class='bx bx-time text-xl'></i> Asistencia
+                {# Si tu url de "editar usuario" tiene otro nombre, agrégalo con: or ruta == 'nombre_de_la_url' #}
+                <a href="{% url 'usuarios:list_usuarios' %}"
+                   {% if ruta == 'list_usuarios' or ruta == 'register' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'list_usuarios' or ruta == 'register' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
+                    <i class='bx bx-user-circle text-xl' aria-hidden="true"></i> Usuarios
                 </a>
                 {% endif %}
             </nav>
         </aside>
-        {% endif %}
+    {% endwith %}
+    {% endif %}
 
     <!-- CONTENIDO -->
     <div class="flex-1 flex flex-col min-w-0">
@@ -92,7 +106,7 @@
                 </span>
             </div>
 
-            <!-- Móvil: texto simple como antes -->
+            <!-- Móvil: texto simple -->
             <div class="md:hidden text-right min-w-0">
                 <p class="text-sm font-extrabold text-slate-800 truncate max-w-[10rem]">{{ user.email }}</p>
                 <p class="text-sm font-semibold text-emerald-700">{{ user.get_cargo_display }}</p>
@@ -110,22 +124,22 @@
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl font-extrabold text-emerald-700">
                         {{ user.email|first|upper }}
                     </span>
-                    <i class='bx bx-chevron-down text-xl text-slate-500 transition-transform group-open:rotate-180'></i>
+                    <i class='bx bx-chevron-down text-xl text-slate-500 transition-transform group-open:rotate-180' aria-hidden="true"></i>
                 </summary>
 
                 <div class="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg">
                     <p class="px-3 pt-2 pb-3 text-sm font-semibold text-slate-500 truncate border-b border-slate-100 mb-2">{{ user.email }}</p>
                     {% if user.personal %}
                     <a href="{% url 'usuarios:perfil_personal' user.personal.id %}"
-                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
-                        <i class='bx bx-user text-xl'></i> Ver perfil
+                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                        <i class='bx bx-user text-xl' aria-hidden="true"></i> Ver perfil
                     </a>
                     {% endif %}
                     <form method="post" action="{% url 'usuarios:logout' %}">
                         {% csrf_token %}
                         <button type="submit"
                                 class="w-full flex items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-4 focus:ring-rose-200">
-                            <i class='bx bx-log-out text-xl'></i> Cerrar sesión
+                            <i class='bx bx-log-out text-xl' aria-hidden="true"></i> Cerrar sesión
                         </button>
                     </form>
                 </div>
@@ -133,9 +147,9 @@
         </header>
         {% endif %}
 
-        <main class="flex-1 p-4 md:p-8 {% if user.is_authenticated %}pb-28 md:pb-8{% endif %}">
+        <main id="contenido" class="flex-1 p-4 md:p-8 {% if user.is_authenticated %}pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8{% endif %}">
             {% if messages %}
-            <div class="space-y-2 mb-6 max-w-3xl mx-auto">
+            <div class="space-y-2 mb-6 max-w-3xl mx-auto" role="status">
                 {% for message in messages %}
                 <div class="rounded-xl border-2 px-4 py-3 text-base font-semibold
                     {% if message.tags == 'success' %}bg-green-50 border-green-200 text-green-800
@@ -153,110 +167,180 @@
     </div>
 
     {% if user.is_authenticated %}
-    <!-- NAV INFERIOR (solo móvil) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
-        <ul class="flex">
-            <li class="flex-1">
+    {% with ruta=request.resolver_match.url_name %}
+    <!-- NAV INFERIOR (solo móvil): Inicio · Tareas · Calendario · Estanque · Más -->
+    <nav aria-label="Navegación principal" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+        <ul class="grid grid-cols-5">
+
+            <li>
                 <a href="{% url 'usuarios:inicio' %}"
-                   class="flex flex-col items-center gap-0.5 py-3 text-sm
-                   {% if request.resolver_match.url_name == 'inicio' %}text-emerald-700 font-bold{% else %}text-slate-600 font-medium{% endif %}">
-                    <i class='bx bx-home text-3xl'></i> Inicio
+                   {% if ruta == 'inicio' %}aria-current="page"{% endif %}
+                   class="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 border-t-4 px-1 py-2 text-xs {% if ruta == 'inicio' %}border-emerald-600 bg-emerald-50 font-bold text-emerald-700{% else %}border-transparent font-medium text-slate-600{% endif %}">
+                    <i class='bx bx-home text-2xl' aria-hidden="true"></i> Inicio
                 </a>
             </li>
-            {% if user.cargo == 'trabajador' %}
-            <li class="flex-1">
+
+            <li>
                 <a href="{% url 'tareas:ini_tareas' %}"
-                   class="flex flex-col items-center gap-0.5 py-3 text-sm
-                   {% if request.resolver_match.url_name == 'ini_tareas' %}text-emerald-700 font-bold{% else %}text-slate-600 font-medium{% endif %}">
-                    <i class='bx bx-list-check text-3xl'></i> Mis tareas
+                   {% if ruta == 'ini_tareas' or ruta == 'cre_tarea' or ruta == 'asign_tarea' %}aria-current="page"{% endif %}
+                   class="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 border-t-4 px-1 py-2 text-xs {% if ruta == 'ini_tareas' or ruta == 'cre_tarea' or ruta == 'asign_tarea' %}border-emerald-600 bg-emerald-50 font-bold text-emerald-700{% else %}border-transparent font-medium text-slate-600{% endif %}">
+                    <i class='bx bx-list-check text-2xl' aria-hidden="true"></i> Tareas
                 </a>
             </li>
-            <li class="flex-1">
-                <!-- TODO: cambiar por la url de asistencia -->
-                <a href="{% url 'usuarios:inicio' %}"
-                   class="flex flex-col items-center gap-0.5 py-3 text-sm text-slate-600 font-medium">
-                    <i class='bx bx-time text-3xl'></i> Asistencia
+
+            <li>
+                <a href="{% url 'tareas:calendario' %}"
+                   {% if ruta == 'calendario' %}aria-current="page"{% endif %}
+                   class="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 border-t-4 px-1 py-2 text-xs {% if ruta == 'calendario' %}border-emerald-600 bg-emerald-50 font-bold text-emerald-700{% else %}border-transparent font-medium text-slate-600{% endif %}">
+                    <i class='bx bx-calendar text-2xl' aria-hidden="true"></i> Calendario
                 </a>
             </li>
-            {% endif %}
-            <li class="flex-1">
-                <button type="button" id="btn-mas"
-                        class="w-full flex flex-col items-center gap-0.5 py-3 text-sm
-                        {% if '/administracion/' in request.path %}text-emerald-700 font-bold{% else %}text-slate-600 font-medium{% endif %}">
-                    <i class='bx bx-menu text-3xl'></i> Más
+
+            <li>
+                <a href="{% url 'usuarios:cisterna' %}"
+                   {% if ruta == 'cisterna' %}aria-current="page"{% endif %}
+                   class="flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 border-t-4 px-1 py-2 text-xs {% if ruta == 'cisterna' %}border-emerald-600 bg-emerald-50 font-bold text-emerald-700{% else %}border-transparent font-medium text-slate-600{% endif %}">
+                    <i class='bx bx-water text-2xl' aria-hidden="true"></i> Estanque
+                </a>
+            </li>
+
+            <li>
+                {# Se enciende cuando estás en una página que vive dentro del menú "Más" #}
+                <button type="button" id="btn-mas" aria-haspopup="dialog" aria-controls="menu-mas" aria-expanded="false"
+                        class="flex min-h-[3.75rem] w-full flex-col items-center justify-center gap-0.5 border-t-4 px-1 py-2 text-xs {% if ruta == 'list_personal' or ruta == 'regis_personal' or ruta == 'perfil_personal' or ruta == 'edit_personal' or ruta == 'list_usuarios' or ruta == 'register' %}border-emerald-600 bg-emerald-50 font-bold text-emerald-700{% else %}border-transparent font-medium text-slate-600{% endif %}">
+                    <i class='bx bx-menu text-2xl' aria-hidden="true"></i> Más
                 </button>
             </li>
         </ul>
     </nav>
 
     <!-- Menú "Más" (móvil) -->
-    <dialog id="menu-mas"
-            class="md:hidden m-0 mt-auto mb-0 w-full max-w-full rounded-t-2xl p-0 shadow-2xl backdrop:bg-slate-900/50">
-        <div class="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-            <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-300"></div>
+    <dialog id="menu-mas" aria-labelledby="menu-mas-titulo"
+            class="md:hidden fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-full max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl p-0 shadow-2xl backdrop:bg-slate-900/50">
+        <div class="pb-[calc(1rem+env(safe-area-inset-bottom))]">
 
-            <p class="text-base font-bold text-slate-800 truncate">
-                {% if user.personal %}{{ user.personal.nombre }}{% else %}{{ user.email }}{% endif %}
-            </p>
-            <p class="text-sm font-semibold text-emerald-700 mb-4">{{ user.get_cargo_display }}</p>
-
-            {% if user.puede_administrar %}
-            <p class="pt-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Tareas</p>
-            <a href="{% url 'tareas:cre_tarea' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-plus-circle text-2xl'></i> Crear tarea
-            </a>
-            <a href="{% url 'tareas:asign_tarea' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-task text-2xl'></i> Asignar tareas
-            </a>
-
-            <p class="pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Personal</p>
-            <a href="{% url 'usuarios:list_personal' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-list-ul text-2xl'></i> Listado de personal
-            </a>
-            <a href="{% url 'usuarios:regis_personal' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-user-plus text-2xl'></i> Registrar personal
-            </a>
-
-            <p class="pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Usuarios</p>
-            <a href="{% url 'usuarios:list_usuarios' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-group text-2xl'></i> Listado de usuarios
-            </a>
-            <a href="{% url 'usuarios:register' %}" class="flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-user-circle text-2xl'></i> Crear usuario
-            </a>
-            {% endif %}
-
-            {% if user.personal %}
-            <a href="{% url 'usuarios:perfil_personal' user.personal.id %}"
-               class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg text-slate-800 hover:bg-slate-50">
-                <i class='bx bx-user text-2xl'></i> Ver perfil
-            </a>
-            {% endif %}
-
-            <form method="post" action="{% url 'usuarios:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="w-full flex items-center gap-3 px-2 py-3.5 rounded-lg text-lg font-semibold text-rose-700 hover:bg-rose-50">
-                    <i class='bx bx-log-out text-2xl'></i> Cerrar sesión
+            <!-- Cabecera fija: usuario + botón cerrar -->
+            <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 pb-3 pt-4">
+                <div class="min-w-0">
+                    <p id="menu-mas-titulo" class="truncate text-base font-bold text-slate-800">
+                        {% if user.personal %}{{ user.personal.nombre }}{% else %}{{ user.email }}{% endif %}
+                    </p>
+                    <p class="text-sm font-semibold text-emerald-700">{{ user.get_cargo_display }}</p>
+                </div>
+                <button type="button" data-cerrar aria-label="Cerrar menú"
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                    <i class='bx bx-x text-3xl' aria-hidden="true"></i>
                 </button>
-            </form>
+            </div>
+
+            <div class="px-5 pt-3">
+
+                {% if user.puede_administrar %}
+                <p class="pt-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Tareas</p>
+                <a href="{% url 'tareas:cre_tarea' %}"
+                   {% if ruta == 'cre_tarea' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'cre_tarea' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-plus-circle text-2xl' aria-hidden="true"></i> Crear tarea
+                </a>
+                <a href="{% url 'tareas:asign_tarea' %}"
+                   {% if ruta == 'asign_tarea' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'asign_tarea' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-task text-2xl' aria-hidden="true"></i> Asignar tareas
+                </a>
+
+                <p class="pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Personal</p>
+                <a href="{% url 'usuarios:list_personal' %}"
+                   {% if ruta == 'list_personal' or ruta == 'edit_personal' or ruta == 'perfil_personal' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'list_personal' or ruta == 'edit_personal' or ruta == 'perfil_personal' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-list-ul text-2xl' aria-hidden="true"></i> Listado de personal
+                </a>
+                <a href="{% url 'usuarios:regis_personal' %}"
+                   {% if ruta == 'regis_personal' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'regis_personal' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-user-plus text-2xl' aria-hidden="true"></i> Registrar personal
+                </a>
+
+                <p class="pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Usuarios</p>
+                <a href="{% url 'usuarios:list_usuarios' %}"
+                   {% if ruta == 'list_usuarios' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'list_usuarios' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-group text-2xl' aria-hidden="true"></i> Listado de usuarios
+                </a>
+                <a href="{% url 'usuarios:register' %}"
+                   {% if ruta == 'register' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'register' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-user-circle text-2xl' aria-hidden="true"></i> Crear usuario
+                </a>
+
+                {# TODO: agregar "Alertas" aquí cuando exista su página #}
+                {% endif %}
+
+                {% if user.personal %}
+                <a href="{% url 'usuarios:perfil_personal' user.personal.id %}"
+                   {% if ruta == 'perfil_personal' %}aria-current="page"{% endif %}
+                   class="mt-3 flex items-center gap-3 rounded-xl border-t border-slate-100 px-3 py-3.5 pt-4 text-lg {% if ruta == 'perfil_personal' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-user text-2xl' aria-hidden="true"></i> Ver perfil
+                </a>
+                {% endif %}
+
+                <form method="post" action="{% url 'usuarios:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-lg font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-4 focus:ring-rose-200">
+                        <i class='bx bx-log-out text-2xl' aria-hidden="true"></i> Cerrar sesión
+                    </button>
+                </form>
+            </div>
         </div>
     </dialog>
+    {% endwith %}
 
     <script>
         (function () {
-            // Menú "Más" (móvil)
+            // ---- Menú "Más" (móvil) ----
             const hoja = document.getElementById('menu-mas');
             const btn = document.getElementById('btn-mas');
+
             if (hoja && btn) {
-                btn.addEventListener('click', () => hoja.showModal());
-                hoja.addEventListener('click', e => { if (e.target === hoja) hoja.close(); });
+                const bloquearFondo = (si) => document.documentElement.classList.toggle('overflow-hidden', si);
+
+                btn.addEventListener('click', () => {
+                    hoja.showModal();
+                    btn.setAttribute('aria-expanded', 'true');
+                    bloquearFondo(true);
+                });
+
+                // Se dispara al cerrar por cualquier vía (botón, fondo, Escape)
+                hoja.addEventListener('close', () => {
+                    btn.setAttribute('aria-expanded', 'false');
+                    bloquearFondo(false);
+                });
+
+                // Cerrar al tocar el fondo oscuro o el botón de cerrar
+                hoja.addEventListener('click', (e) => {
+                    if (e.target === hoja || e.target.closest('[data-cerrar]')) hoja.close();
+                });
+
+                // Si se agranda la pantalla (o se vuelve con "atrás"), no dejar la hoja abierta
+                window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => {
+                    if (e.matches && hoja.open) hoja.close();
+                });
+                window.addEventListener('pageshow', () => { if (hoja.open) hoja.close(); });
             }
 
-            // Menú de perfil (escritorio): cerrar al tocar afuera
-            document.addEventListener('click', e => {
-                const m = document.getElementById('menu-perfil');
-                if (m && m.open && !m.contains(e.target)) m.removeAttribute('open');
-            });
+            // ---- Menú de perfil (escritorio): cerrar al tocar afuera o con Escape ----
+            const perfil = document.getElementById('menu-perfil');
+            if (perfil) {
+                document.addEventListener('click', (e) => {
+                    if (perfil.open && !perfil.contains(e.target)) perfil.removeAttribute('open');
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && perfil.open) {
+                        perfil.removeAttribute('open');
+                        perfil.querySelector('summary').focus();
+                    }
+                });
+            }
         })();
     </script>
     {% endif %}

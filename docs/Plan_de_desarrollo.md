@@ -324,12 +324,12 @@ Detectadas al leer el documento. Orden sugerido: primero lo que contradice a la 
 ## 10. Criterio de "terminado"
 
 **App**
-- [ ] El dashboard se parece al diseño del profesor
-- [ ] Las tareas se pueden crear con frecuencia y momento del turno
-- [ ] El trabajador ve sus tareas agrupadas por inicio / durante / fin
-- [ ] El gauge refleja la última lectura del sensor
-- [ ] Las alertas llegan por correo a admin/supervisor
-- [ ] Funciona en celular
+- [ + ] El dashboard se parece al diseño del profesor
+- [ + ] Las tareas se pueden crear con frecuencia y momento del turno
+- [ + ] El trabajador ve sus tareas agrupadas por inicio / durante / fin
+- [  ] El gauge refleja la última lectura del sensor
+- [ + ] Las alertas llegan por correo a admin/supervisor
+- [ + ] Funciona en celular
 
 **Informe**
 - [ ] Todas las contradicciones de la sección 7.1 resueltas

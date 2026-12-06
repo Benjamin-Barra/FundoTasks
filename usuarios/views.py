@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.shortcuts import render, redirect, get_object_or_404
@@ -10,7 +12,8 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 
 from .forms import LoginForm, RegistroForm, ActualizarUsuariosForm , RegistroPersonalForm, ActualizarFuncionarioForm, AutoRegistroForm
-from tareas.models import AsignacionTarea
+from tareas.models import EjecucionTarea
+from tareas.services import contexto_tareas_inicio, generar_ejecuciones
 
 from .models import Personal, Usuario, Asistencia
 from cisterna.models import Cisterna
@@ -109,45 +112,35 @@ def inicio_view(request):
     user = request.user
     personal = Personal.objects.filter(usuario=user).first()
 
-    if personal:
-        tareas_hoy = (
-            AsignacionTarea.objects
-            .filter(personal=personal, tarea__fechaProgramada=hoy)
-            .select_related('tarea')
-            .order_by('-estadoAsignacion', 'tarea__nombreTarea') 
-        )
-    else:
-        tareas_hoy = AsignacionTarea.objects.none()
-
     ya_marco = bool(personal) and Asistencia.objects.filter(
         personal=personal, fecha=hoy, estadoAsistencia=True
     ).exists()
 
     contexto = {
         'personal': personal,
-        'tareas_hoy': tareas_hoy,
         'ya_marco': ya_marco,
         'hoy': hoy,
     }
 
-    if user.puede_administrar:
-        de_hoy = AsignacionTarea.objects.filter(tarea__fechaProgramada=hoy)
+    # Tareas de hoy (grupos_hoy, hay_tareas_hoy) y resumen (hoy_total, hoy_completadas, vencidas...)
+    # Trabajador: solo las suyas. Admin/secretario: las de todos.
+    contexto.update(contexto_tareas_inicio(user, personal))
 
+    if user.puede_administrar:
         contexto['agua'] = Cisterna.obtener().estado_actual()
-        contexto['resumen'] = {
-            'hoy_total': de_hoy.count(),
-            'hoy_completadas': de_hoy.filter(
-                estadoAsignacion=AsignacionTarea.EstadoTarea.COMPLETADA).count(),
-            'vencidas': AsignacionTarea.objects.filter(estadoAsignacion=AsignacionTarea.EstadoTarea.PENDIENTE, tarea__fechaProgramada__lt=hoy,).count()
-        }
+
         contexto['asistencia_presentes'] = Asistencia.objects.filter(
             fecha=hoy,
             estadoAsistencia=True,
             personal__usuario__cargo=Usuario.Cargo.TRABAJADOR,
         ).count()
-        
-        
-        contexto['asistencia_total'] = (Personal.objects.filter(usuario__cargo=Usuario.Cargo.TRABAJADOR).exclude(estado='inactivo').count())
+
+        contexto['asistencia_total'] = (
+            Personal.objects
+            .filter(usuario__cargo=Usuario.Cargo.TRABAJADOR)
+            .exclude(estado='inactivo')
+            .count()
+        )
 
     return render(request, 'inicio.html', contexto)
 
@@ -189,15 +182,26 @@ def perfil_personal(request, id):
         messages.error(request, "No tienes permiso para ver este perfil.")
         return redirect("usuarios:inicio")
 
-    asignaciones = AsignacionTarea.objects.filter(personal=personal).select_related("tarea")
+    hoy = timezone.localdate()
 
-    pendientes = asignaciones.filter(
-        estadoAsignacion=AsignacionTarea.EstadoTarea.PENDIENTE
-    ).order_by("tarea__fechaProgramada")
+    # Asegura que existan las ejecuciones de la última semana hasta hoy
+    generar_ejecuciones(hoy - timedelta(days=7), hoy)
 
-    completadas = asignaciones.filter(
-        estadoAsignacion=AsignacionTarea.EstadoTarea.COMPLETADA
-    ).order_by("-tarea__fechaProgramada")[:10]
+    ejecuciones = (
+        EjecucionTarea.objects
+        .filter(asignacion__personal=personal)
+        .select_related("asignacion__tarea")
+    )
+
+    # Pendientes: las que ya tocaban (hoy o antes) y siguen sin completar
+    pendientes = ejecuciones.filter(
+        estadoEjecucion=EjecucionTarea.EstadoTarea.PENDIENTE,
+        fecha__lte=hoy,
+    ).order_by("fecha")
+
+    completadas = ejecuciones.filter(
+        estadoEjecucion=EjecucionTarea.EstadoTarea.COMPLETADA
+    ).order_by("-fecha")[:10]
 
     asistencias = Asistencia.objects.filter(personal=personal).order_by("-fecha")[:10]
 
@@ -280,3 +284,9 @@ def marcar_asistencia(request):
         messages.info(request, "Ya habías iniciado tu turno hoy.")
 
     return redirect("usuarios:inicio")
+
+
+
+@login_required
+def cisterna_view(request):
+    return render(request, "cisterna.html")

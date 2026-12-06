@@ -34,24 +34,29 @@
         <div class="mt-6">
             <a href="{% url 'usuarios:edit_personal' personal.id %}"
                class="inline-flex items-center gap-2 rounded-xl border-2 border-slate-300 px-5 py-3 text-lg font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-300">
-                <i class='bx bx-edit text-2xl'></i> Editar datos
+                <i class='bx bx-edit text-2xl' aria-hidden="true"></i> Editar datos
             </a>
         </div>
         {% endif %}
     </section>
 
     <!-- Tareas pendientes -->
-    <section>
-        <h2 class="text-xl font-bold text-slate-800 mb-3">
+    <section aria-labelledby="pendientes-titulo">
+        <h2 id="pendientes-titulo" class="text-xl font-bold text-slate-800 mb-3">
             Tareas pendientes
             {% if pendientes %}<span class="text-slate-500 font-medium">({{ pendientes|length }})</span>{% endif %}
         </h2>
 
-        {% for a in pendientes %}
+        {% for e in pendientes %}
             <article class="bg-white border-2 border-slate-200 border-l-8 border-l-amber-500 rounded-2xl p-5 mb-3 shadow-sm">
-                <p class="text-xl font-bold text-slate-900">{{ a.tarea.nombreTarea }}</p>
+                <p class="text-xl font-bold text-slate-900">{{ e.asignacion.tarea.nombreTarea }}</p>
+
                 <p class="mt-1 flex items-center gap-2 text-base font-semibold text-slate-600">
-                    <i class='bx bx-calendar text-xl'></i> {{ a.tarea.fechaProgramada|date:"l j \d\e F" }}
+                    <i class='bx bx-calendar text-xl' aria-hidden="true"></i> {{ e.fecha|date:"l j \d\e F" }}
+                </p>
+
+                <p class="mt-1 text-base text-slate-500">
+                    {{ e.asignacion.tarea.get_momentoTurno_display }} · {{ e.asignacion.tarea.get_tipo_tarea_tiempo_display }}
                 </p>
             </article>
         {% empty %}
@@ -63,29 +68,33 @@
 
     <!-- Tareas completadas -->
     {% if completadas %}
-    <section>
-        <h2 class="text-xl font-bold text-slate-800 mb-3">Últimas completadas</h2>
-        {% for a in completadas %}
+    <section aria-labelledby="completadas-titulo">
+        <h2 id="completadas-titulo" class="text-xl font-bold text-slate-800 mb-3">Últimas completadas</h2>
+
+        {% for e in completadas %}
             <article class="bg-slate-50 border-2 border-slate-200 border-l-8 border-l-emerald-600 rounded-2xl p-4 mb-3">
                 <p class="flex items-center gap-2 text-lg font-semibold text-slate-700">
-                    <i class='bx bx-check-circle text-2xl text-emerald-600'></i> {{ a.tarea.nombreTarea }}
+                    <i class='bx bx-check-circle text-2xl text-emerald-600' aria-hidden="true"></i> {{ e.asignacion.tarea.nombreTarea }}
                 </p>
-                <p class="mt-1 text-base text-slate-500">{{ a.tarea.fechaProgramada|date:"j \d\e F, Y" }}</p>
+                <p class="mt-1 text-base text-slate-500">
+                    {{ e.fecha|date:"j \d\e F, Y" }} · {{ e.asignacion.tarea.get_momentoTurno_display }}
+                </p>
             </article>
         {% endfor %}
     </section>
     {% endif %}
 
     <!-- Asistencia -->
-    <section>
-        <h2 class="text-xl font-bold text-slate-800 mb-3">Asistencia reciente</h2>
+    <section aria-labelledby="asistencia-titulo">
+        <h2 id="asistencia-titulo" class="text-xl font-bold text-slate-800 mb-3">Asistencia reciente</h2>
+
         {% for s in asistencias %}
             <p class="flex items-center justify-between border-b border-slate-200 py-3 text-lg">
                 <span>{{ s.fecha|date:"l j \d\e F" }}</span>
                 {% if s.estadoAsistencia %}
-                    <span class="font-semibold text-emerald-700"><i class='bx bx-check-circle'></i> Presente</span>
+                    <span class="font-semibold text-emerald-700"><i class='bx bx-check-circle' aria-hidden="true"></i> Presente</span>
                 {% else %}
-                    <span class="font-semibold text-red-700"><i class='bx bx-x-circle'></i> Ausente</span>
+                    <span class="font-semibold text-red-700"><i class='bx bx-x-circle' aria-hidden="true"></i> Ausente</span>
                 {% endif %}
             </p>
         {% empty %}

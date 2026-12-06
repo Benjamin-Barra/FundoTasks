@@ -6,5 +6,5 @@ app_name = "cisterna"
 
 
 urlpatterns = [
-    path("lecturas/", views.api_lecturas, name="api_lecturas"),
+    path("lecturas/", views.api_lecturas, name="api_lecturas")
 ]

@@ -1,0 +1,59 @@
+<div class="grid gap-6 {{ layout|default:'grid-cols-1' }}">
+    {% for momento, lista in grupos_hoy %}
+        {% if lista or mostrar_vacios %}
+        <section class="min-w-0" aria-label="{{ momento }}">
+            <h3 class="mb-3 flex items-center gap-2 text-lg font-extrabold text-slate-900">
+                {{ momento }}
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-sm font-bold text-slate-600">{{ lista|length }}</span>
+            </h3>
+
+            <ul class="space-y-3">
+                {% for e in lista %}
+                <li class="rounded-2xl border-2 border-slate-200 border-l-8 p-4 shadow-sm
+                    {% if e.completada %}border-l-emerald-600 bg-slate-50{% else %}border-l-amber-500 bg-white{% endif %}">
+
+                    <p class="break-words text-lg font-bold {% if e.completada %}text-slate-700{% else %}text-slate-900{% endif %}">
+                        {{ e.asignacion.tarea.nombreTarea }}
+                    </p>
+
+                    {% if mostrar_persona %}
+                        <p class="mt-0.5 flex items-center gap-1.5 text-base font-semibold text-slate-600">
+                            <i class='bx bx-user text-lg' aria-hidden="true"></i> {{ e.asignacion.personal }}
+                        </p>
+                    {% endif %}
+
+                    {% if e.asignacion.tarea.descripcion and not mostrar_persona %}
+                        <p class="mt-1 text-base text-slate-600">{{ e.asignacion.tarea.descripcion }}</p>
+                    {% endif %}
+
+                    {% if e.completada %}
+                        <p class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+                            <i class='bx bx-check-circle text-lg' aria-hidden="true"></i> Completada
+                        </p>
+                    {% else %}
+                        <p class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">
+                            <i class='bx bx-time-five text-lg' aria-hidden="true"></i> Pendiente
+                        </p>
+                    {% endif %}
+
+                    {% if permitir_completar and e.puede_completarse %}
+                    <form method="post" action="{% url 'tareas:completar_tarea' e.pk %}" class="mt-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-lg font-bold text-white shadow hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 sm:w-auto">
+                            <i class='bx bx-check text-2xl' aria-hidden="true"></i> Completar
+                        </button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="rounded-2xl border-2 border-dashed border-slate-300 p-4 text-base text-slate-500">
+                    Sin tareas en este momento.
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+    {% endfor %}
+</div>

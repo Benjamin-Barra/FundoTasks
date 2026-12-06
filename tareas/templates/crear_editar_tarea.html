@@ -4,7 +4,7 @@
 {% block panel %}Tareas{% endblock %}
 
 {% block content %}
-<div class="max-w-xl space-y-6">
+<div class="max-w-6xl space-y-6">
 
     <header>
         <h1 class="text-3xl font-extrabold text-slate-900">{{ titulo|default:"Crear tarea" }}</h1>
@@ -13,41 +13,68 @@
         {% endif %}
     </header>
 
-    <section class="bg-white rounded-2xl border-2 border-slate-200 p-6 shadow-sm">
-        <form method="post" class="space-y-5">
-            {% csrf_token %}
+    <!-- 1 columna en móvil, 2 columnas en PC -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-            {% for e in form.non_field_errors %}
-                <p class="rounded-xl bg-red-50 border-2 border-red-200 p-3 text-base font-semibold text-red-700">{{ e }}</p>
-            {% endfor %}
+        <!-- Columna 1: formulario -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 p-6 shadow-sm">
+            <form method="post" class="space-y-5">
+                {% csrf_token %}
 
-            {% for campo in form %}
-                <div>
-                    <label for="{{ campo.id_for_label }}" class="block text-lg font-semibold text-slate-800 mb-1">
-                        {{ campo.label }}
-                    </label>
-                    {{ campo }}
-                    {% if campo.help_text %}
-                        <p class="mt-1 text-base text-slate-500">{{ campo.help_text }}</p>
-                    {% endif %}
-                    {% for e in campo.errors %}
-                        <p class="mt-1 text-base font-semibold text-red-700">{{ e }}</p>
-                    {% endfor %}
+                {% for e in form.non_field_errors %}
+                    <p class="rounded-xl bg-red-50 border-2 border-red-200 p-3 text-base font-semibold text-red-700">{{ e }}</p>
+                {% endfor %}
+
+                {% for campo in form %}
+                    <div>
+                        <label for="{{ campo.id_for_label }}" class="block text-lg font-semibold text-slate-800 mb-1">
+                            {{ campo.label }}
+                        </label>
+                        {{ campo }}
+                        {% if campo.help_text %}
+                            <p class="mt-1 text-base text-slate-500">{{ campo.help_text }}</p>
+                        {% endif %}
+                        {% for e in campo.errors %}
+                            <p class="mt-1 text-base font-semibold text-red-700">{{ e }}</p>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button type="submit"
+                            class="flex-1 rounded-xl bg-emerald-600 px-6 py-4 text-lg font-bold text-white shadow hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
+                        {{ boton|default:"Guardar" }}
+                    </button>
+                    <a href="{% url 'tareas:ini_tareas' %}"
+                       class="rounded-xl border-2 border-slate-300 px-6 py-4 text-lg font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-300">
+                        Cancelar
+                    </a>
                 </div>
+            </form>
+        </section>
+
+        <!-- Columna 2: tareas existentes, agrupadas por momento del turno -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 p-6 shadow-sm">
+            <h2 class="text-2xl font-bold text-slate-900 mb-4">Tareas existentes</h2>
+
+            {% for momento, lista in grupos.items %}
+                <h3 class="text-xl font-bold text-slate-900 mt-5 mb-2 first:mt-0">{{ momento }}</h3>
+
+                <ul class="space-y-3">
+                    {% for t in lista %}
+                        <li class="rounded-xl border-2 border-slate-200 p-4">
+                            <p class="text-lg font-semibold text-slate-800">{{ t.nombreTarea }}</p>
+                            <p class="mt-1 text-base text-slate-500">
+                                {{ t.get_tipo_tarea_tiempo_display }} · desde {{ t.fecha_inicio|date:"j \d\e F, Y" }}
+                            </p>
+                        </li>
+                    {% empty %}
+                        <li class="text-base text-slate-500">Sin tareas en este momento.</li>
+                    {% endfor %}
+                </ul>
             {% endfor %}
+        </section>
 
-            <div class="flex flex-wrap gap-3 pt-2">
-                <button type="submit"
-                        class="flex-1 rounded-xl bg-emerald-600 px-6 py-4 text-lg font-bold text-white shadow hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
-                    {{ boton|default:"Guardar" }}
-                </button>
-                <a href="{% url 'tareas:ini_tareas' %}"
-                   class="rounded-xl border-2 border-slate-300 px-6 py-4 text-lg font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-300">
-                    Cancelar
-                </a>
-            </div>
-        </form>
-    </section>
-
+    </div>
 </div>
 {% endblock %}

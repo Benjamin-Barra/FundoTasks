@@ -7,7 +7,21 @@
 <div class="mx-auto max-w-4xl space-y-6">
 
     <header class="flex flex-wrap items-start justify-between gap-4">
-        <h1 class="text-3xl font-extrabold text-slate-900">Tareas</h1>
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-900">Tareas</h1>
+            <p class="mt-1 flex items-center gap-2 text-base font-semibold text-slate-600">
+                <i class='bx bx-calendar text-xl'></i>
+                {% if hay_filtro %}
+                    {% if rango_desde == rango_hasta %}
+                        {{ rango_desde|date:"l j \d\e F, Y" }}
+                    {% else %}
+                        Del {{ rango_desde|date:"j \d\e F" }} al {{ rango_hasta|date:"j \d\e F, Y" }}
+                    {% endif %}
+                {% else %}
+                    Hoy · {{ hoy|date:"l j \d\e F, Y" }}
+                {% endif %}
+            </p>
+        </div>
 
         {% if user.puede_administrar %}
         <!-- Acciones solo para admin / secretario -->
@@ -57,7 +71,7 @@
         </div>
     </section>
 
-    <!-- FILTRO POR FECHAS -->
+    <!-- FILTRO POR FECHAS (vacío = solo hoy) -->
     <form method="get" class="bg-white border-2 border-slate-200 rounded-2xl p-4 flex flex-wrap items-end gap-4">
         <div>
             <label for="desde" class="block text-sm font-bold text-slate-700 mb-1">Desde</label>
@@ -73,66 +87,81 @@
                 class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-base font-bold text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
             <i class='bx bx-filter-alt text-xl'></i> Filtrar
         </button>
-        {% if fecha_desde or fecha_hasta %}
+        {% if hay_filtro %}
         <a href="{% url 'tareas:ini_tareas' %}"
            class="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-base font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-slate-200">
-            <i class='bx bx-x text-xl'></i> Limpiar
+            <i class='bx bx-x text-xl'></i> Volver a hoy
         </a>
         {% endif %}
     </form>
 
+    <!-- LISTA DE TAREAS AGRUPADAS POR MOMENTO DEL TURNO -->
     <section>
-        {% for a in asignaciones %}
-            <article class="border-2 border-slate-200 border-l-8 rounded-2xl p-5 mb-4 shadow-sm
-                {% if a.completada %}border-l-emerald-600 bg-slate-50{% else %}border-l-amber-500 bg-white{% endif %}">
+        {% if hay_tareas %}
+            {% for momento, lista in grupos.items %}
+                {% if lista %}
+                <h2 class="text-2xl font-extrabold text-slate-900 mt-8 mb-3">{{ momento }}</h2>
 
-                <div class="flex items-start justify-between gap-3">
-                    <p class="text-xl font-bold {% if a.completada %}text-slate-700{% else %}text-slate-900{% endif %}">
-                        {{ a.tarea.nombreTarea }}    |     {{ a.personal }}
-                    </p>
-                    {% if a.completada %}
-                        <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
-                            <i class='bx bx-check-circle'></i> Completada
-                        </span>
-                    {% else %}
-                        <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">
-                            <i class='bx bx-time-five'></i> Pendiente
-                        </span>
-                    {% endif %}
-                </div>
+                {% for e in lista %}
+                    <article class="border-2 border-slate-200 border-l-8 rounded-2xl p-5 mb-4 shadow-sm
+                        {% if e.completada %}border-l-emerald-600 bg-slate-50
+                        {% elif e.cancelada %}border-l-slate-400 bg-slate-50
+                        {% else %}border-l-amber-500 bg-white{% endif %}">
 
-                <p class="mt-1 flex items-center gap-2 text-base font-semibold text-slate-600">
-                    <i class='bx bx-calendar text-xl'></i>
-                    {{ a.tarea.fechaProgramada|date:"l j \d\e F, Y" }}
-                </p>
+                        <div class="flex items-start justify-between gap-3">
+                            <p class="text-xl font-bold {% if e.completada or e.cancelada %}text-slate-700{% else %}text-slate-900{% endif %}">
+                                {{ e.asignacion.tarea.nombreTarea }}    |    {{ e.asignacion.personal }}
+                            </p>
 
-                {# TODO (admin): mostrar a quién está asignada, con el campo real del modelo #}
+                            {% if e.completada %}
+                                <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+                                    <i class='bx bx-check-circle'></i> Completada
+                                </span>
+                            {% elif e.cancelada %}
+                                <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-700">
+                                    <i class='bx bx-x-circle'></i> Cancelada
+                                </span>
+                            {% else %}
+                                <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">
+                                    <i class='bx bx-time-five'></i> Pendiente
+                                </span>
+                            {% endif %}
+                        </div>
 
-                {% if a.tarea.descripcion %}
-                    <p class="mt-3 text-lg text-slate-700">{{ a.tarea.descripcion|linebreaksbr }}</p>
+                        <p class="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-600">
+                            <i class='bx bx-calendar text-xl'></i>
+                            {{ e.fecha|date:"l j \d\e F, Y" }}
+                            <span class="font-normal text-slate-500">· {{ e.asignacion.tarea.get_tipo_tarea_tiempo_display }}</span>
+                        </p>
+
+                        {% if e.asignacion.tarea.descripcion %}
+                            <p class="mt-3 text-lg text-slate-700">{{ e.asignacion.tarea.descripcion|linebreaksbr }}</p>
+                        {% endif %}
+
+                        {% if e.es_mia and e.puede_completarse and user.cargo == 'trabajador' %}
+                        <form method="post"
+                              action="{% url 'tareas:completar_tarea' e.pk %}"
+                              onsubmit="return confirm('¿Marcar esta tarea como completada?');"
+                              class="mt-4">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="w-full inline-flex items-center justify-center gap-3 rounded-2xl bg-emerald-600 px-6 py-4 text-xl font-bold text-white shadow hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
+                                <i class='bx bx-check-circle text-3xl'></i> Marcar como completada
+                            </button>
+                        </form>
+                        {% endif %}
+                    </article>
+                {% endfor %}
                 {% endif %}
-
-                {% if a.es_mia and a.puede_completarse and user.cargo == 'trabajador' %}
-                <form method="post"
-                      action="{% url 'tareas:completar_tarea' a.pk %}"
-                      onsubmit="return confirm('¿Marcar esta tarea como completada?');"
-                      class="mt-4">
-                    {% csrf_token %}
-                    <button type="submit"
-                            class="w-full inline-flex items-center justify-center gap-3 rounded-2xl bg-emerald-600 px-6 py-4 text-xl font-bold text-white shadow hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
-                        <i class='bx bx-check-circle text-3xl'></i> Marcar como completada
-                    </button>
-                </form>
-                {% endif %}
-            </article>
-        {% empty %}
+            {% endfor %}
+        {% else %}
             <div class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center">
                 <i class='bx bx-calendar-x text-5xl text-slate-400'></i>
                 <p class="mt-2 text-xl text-slate-600">
-                    {% if fecha_desde or fecha_hasta %}No hay tareas en ese rango de fechas.{% else %}No hay tareas.{% endif %}
+                    {% if hay_filtro %}No hay tareas en ese rango de fechas.{% else %}No hay tareas para hoy.{% endif %}
                 </p>
             </div>
-        {% endfor %}
+        {% endif %}
     </section>
 
 </div>

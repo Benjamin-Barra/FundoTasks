@@ -1,4 +1,5 @@
 import json
+import logging
 
 
 from django.conf import settings
@@ -11,9 +12,11 @@ from django.views.decorators.http import require_POST
 from usuarios.models import Usuario
 from .models import Cisterna, LecturaSensor
 
+logger = logging.getLogger(__name__)
+
 
 def avisar_por_correo(cisterna,lectura):
-    destinatarios = Usuario.objects.filter(cargo__in=["admin", "supervisor"], is_active=True)
+    destinatarios = Usuario.objects.filter(cargo__in=[Usuario.Cargo.ADMIN, Usuario.Cargo.SECRETARIO], is_active=True)
     
     correos = [u.email for u in destinatarios if u.email]
     
@@ -23,7 +26,7 @@ def avisar_por_correo(cisterna,lectura):
     send_mail(
         subject=f"FundoTask: cisterna en estado {cisterna.estadoAlerta.upper()}",
         message=(
-            f"La cisterna está en {lectura.porcentajeLlenado}%"
+            f"La cisterna está en {lectura.porcentajeLlenado}% "
             f"({cisterna.estadoAlerta}). \n"
             f"Revisa el sistema FundoTask para más detalles."
         ),
@@ -59,6 +62,10 @@ def api_lecturas(request):
     )
 
     if cisterna.evaluarAlertas(lectura):
-        avisar_por_correo(cisterna, lectura)
+        # La lectura y la alerta ya están guardadas: un fallo del correo no debe botar la API
+        try:
+            avisar_por_correo(cisterna, lectura)
+        except Exception:
+            logger.exception("No se pudo enviar el correo de alerta de la cisterna")
 
     return JsonResponse({"ok": True, "estado": cisterna.estadoAlerta}, status=201)

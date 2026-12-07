@@ -1,0 +1,2 @@
+{# Uso: include "includes/badge_estado.html" with estado="critico" texto="Crítico" #}
+<span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-sm font-bold {% if estado == 'lleno' %}bg-emerald-100 text-emerald-800{% elif estado == 'medio' %}bg-amber-100 text-amber-800{% elif estado == 'critico' %}bg-rose-100 text-rose-800{% else %}bg-slate-200 text-slate-700{% endif %}">{{ texto }}</span>

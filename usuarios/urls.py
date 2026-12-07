@@ -20,5 +20,7 @@ urlpatterns = [
     path('administracion/editar_personal/<int:id>', views.editar_personal, name="edit_personal"),
     path('administracion/baja_personal/<int:id>', views.baja_personal, name="baja_personal"),
     
-    path('cisterna', views.cisterna_view, name="cisterna")
+    path('cisterna', views.cisterna_view, name="cisterna"),
+    path('agua', views.agua_view, name="agua"),
+    path('alertas', views.alertas_view, name="alertas"),
 ]

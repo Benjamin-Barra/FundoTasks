@@ -17,6 +17,7 @@ from tareas.services import contexto_tareas_inicio, generar_ejecuciones
 
 from .models import Personal, Usuario, Asistencia
 from cisterna.models import Cisterna
+from cisterna.services import contexto_alertas, contexto_cisterna
 
 from core.decoradores import staff_required
 
@@ -48,6 +49,11 @@ class RegistroView(LoginRequiredMixin, UserPassesTestMixin,CreateView):
             messages.error(self.request, 'No tienes permiso para registrar usuarios.')
             return redirect('usuarios:inicio') 
         return super().handle_no_permission()
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['editor'] = self.request.user
+        return kwargs
 
 class AutoRegistroView(CreateView):
     form_class = AutoRegistroForm
@@ -289,4 +295,16 @@ def marcar_asistencia(request):
 
 @login_required
 def cisterna_view(request):
-    return render(request, "cisterna.html")
+    return render(request, "cisterna.html", contexto_cisterna())
+
+
+@staff_required
+def agua_view(request):
+    """Solo el panel del agua: el inicio lo pide cada 5 segundos."""
+    return render(request, "_agua.html", {"agua": Cisterna.obtener().estado_actual()})
+
+
+@staff_required
+def alertas_view(request):
+    contexto = contexto_alertas(request.GET.get("estado", ""), request.GET.get("pagina", 1))
+    return render(request, "alertas.html", contexto)

@@ -180,7 +180,6 @@ def calendario_view(request):
 
 
 @login_required
-@staff_required
 def eventos_calendario(request):
     inicio = _fecha_o_none(request.GET.get('start', '')[:10])
     fin = _fecha_o_none(request.GET.get('end', '')[:10])

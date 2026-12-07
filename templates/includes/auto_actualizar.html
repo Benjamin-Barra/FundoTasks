@@ -1,0 +1,35 @@
+<script>
+    // Vuelve a pedir un panel cada 5 segundos y lo reemplaza sin recargar la página.
+    // id: elemento a reemplazar · url: de dónde sale el HTML · alCambiar: función opcional
+    function autoActualizar(id, url, alCambiar) {
+        const CADA_MS = 5000;
+        let anterior = null;
+
+        async function actualizar() {
+            let seguir = true;
+            // Con la pestaña oculta no se consulta al servidor
+            if (!document.hidden) {
+                try {
+                    const r = await fetch(url, { cache: 'no-store' });
+                    if (r.redirected) {
+                        seguir = false;   // la sesión terminó
+                    } else if (r.ok) {
+                        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+                        // La respuesta puede ser la página completa o solo el panel
+                        const html = (doc.getElementById(id) || doc.body).innerHTML;
+                        if (html !== anterior) {
+                            anterior = html;
+                            document.getElementById(id).innerHTML = html;
+                            if (alCambiar) alCambiar();
+                        }
+                    }
+                } catch (e) {
+                    // Sin conexión: se intenta de nuevo en la próxima vuelta
+                }
+            }
+            if (seguir) setTimeout(actualizar, CADA_MS);
+        }
+
+        setTimeout(actualizar, CADA_MS);
+    }
+</script>

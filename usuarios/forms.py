@@ -37,11 +37,17 @@ class RegistroForm(UserCreationForm):
         model = Usuario
         fields = ('username', 'email', 'cargo')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, editor=None, **kwargs):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
             campo.widget.attrs['class'] = ESTILO
             campo.help_text = ''
+
+        # Un secretario no puede crear cuentas "admin"
+        if editor and not (editor.is_superuser or editor.cargo == Usuario.Cargo.ADMIN):
+            self.fields['cargo'].choices = [
+                c for c in Usuario.Cargo.choices if c[0] != Usuario.Cargo.ADMIN
+            ]
 
 class AutoRegistroForm(UserCreationForm):
     class Meta:
@@ -125,6 +131,8 @@ class RegistroPersonalForm(forms.ModelForm):
             
     def clean_rut(self):
         rut = self.cleaned_data["rut"].replace(".", "").replace("-", "").upper()
+        if len(rut) < 2:
+            raise forms.ValidationError("RUT inválido.")
         cuerpo, dv = rut[:-1], rut[-1]
         if not cuerpo.isdigit():
             raise forms.ValidationError("RUT inválido.")

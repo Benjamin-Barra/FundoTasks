@@ -70,9 +70,9 @@
                 </a>
 
                 {% if user.puede_administrar %}
-                <!-- TODO: cambiar href="#" por la url de alertas y encenderlo con su ruta -->
-                <a href="#"
-                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-slate-700 hover:bg-slate-50 font-medium focus:outline-none focus:ring-4 focus:ring-emerald-200">
+                <a href="{% url 'usuarios:alertas' %}"
+                   {% if ruta == 'alertas' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-4 focus:ring-emerald-200 {% if ruta == 'alertas' %}bg-emerald-50 text-emerald-700 font-bold{% else %}text-slate-700 hover:bg-slate-50 font-medium{% endif %}">
                     <i class='bx bx-bell text-xl' aria-hidden="true"></i> Alertas
                 </a>
 
@@ -272,7 +272,12 @@
                     <i class='bx bx-user-circle text-2xl' aria-hidden="true"></i> Crear usuario
                 </a>
 
-                {# TODO: agregar "Alertas" aquí cuando exista su página #}
+                <p class="pt-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Cisterna</p>
+                <a href="{% url 'usuarios:alertas' %}"
+                   {% if ruta == 'alertas' %}aria-current="page"{% endif %}
+                   class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-lg {% if ruta == 'alertas' %}bg-emerald-50 font-bold text-emerald-700{% else %}text-slate-800 hover:bg-slate-50{% endif %}">
+                    <i class='bx bx-bell text-2xl' aria-hidden="true"></i> Alertas
+                </a>
                 {% endif %}
 
                 {% if user.personal %}

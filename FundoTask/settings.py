@@ -10,6 +10,8 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 
+import sys
+
 from decouple import config
 
 from pathlib import Path
@@ -27,7 +29,7 @@ SECRET_KEY = 'django-insecure-jct&=d^bv7%pjs$768-p+zj#*b9r691+i34_f3t9_3)n0pwwkz
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["192.168.1.10", "127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ["192.168.1.85", "127.0.0.1", "localhost"]
 
 
 # Application definition
@@ -92,6 +94,14 @@ DATABASES = {
     }
 }
 
+# "python manage.py test" usa una base temporal en memoria, nunca Supabase
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
+    }
+    # Hash rápido solo para las pruebas
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
@@ -121,6 +131,7 @@ EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10   # segundos; evita que el sensor quede esperando si el correo no responde
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
 
 

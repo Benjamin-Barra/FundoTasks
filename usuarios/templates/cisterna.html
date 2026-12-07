@@ -5,6 +5,7 @@
 {% block panel %}Sensor estanque{% endblock %}
 
 {% block content %}
+<div id="panel-cisterna">
 <div class="mx-auto max-w-6xl space-y-6">
 
     <!-- ENCABEZADO -->
@@ -178,7 +179,7 @@
                     <tbody class="divide-y divide-slate-100">
                         {% for l in lecturas %}
                         <tr>
-                            <td class="py-3 pr-3 text-slate-700">{{ l.fecha|date:"d/m/Y H:i" }}</td>
+                            <td class="py-3 pr-3 text-slate-700">{{ l.fecha|date:"d/m/Y H:i:s" }}</td>
                             <td class="py-3 pr-3 font-bold text-slate-900">{{ l.porcentaje|floatformat:0 }}%</td>
                             <td class="py-3 pr-3 text-slate-700">{{ l.litros|floatformat:0 }} L</td>
                             <td class="py-3">{% include "includes/badge_estado.html" with estado=l.estado texto=l.get_estado_display %}</td>
@@ -197,7 +198,7 @@
                         {% include "includes/badge_estado.html" with estado=l.estado texto=l.get_estado_display %}
                     </div>
                     <p class="mt-1 text-base text-slate-600">{{ l.litros|floatformat:0 }} L</p>
-                    <p class="text-sm text-slate-500">{{ l.fecha|date:"d/m/Y H:i" }}</p>
+                    <p class="text-sm text-slate-500">{{ l.fecha|date:"d/m/Y H:i:s" }}</p>
                 </li>
                 {% endfor %}
             </ul>
@@ -228,7 +229,7 @@
                 <dl class="space-y-2 text-base">
                     <div class="flex justify-between gap-3"><dt class="text-slate-500">Capacidad</dt><dd class="font-bold text-slate-900">{{ cisterna.capacidad_litros|floatformat:0 }} L</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-slate-500">Aviso por correo</dt><dd class="font-bold text-slate-900 text-right">Al cambiar de estado</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Reciben el aviso</dt><dd class="font-bold text-slate-900 text-right">Admin y supervisor</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Reciben el aviso</dt><dd class="font-bold text-slate-900 text-right">Admin y secretario</dd></div>
                 </dl>
             </div>
         </div>
@@ -236,11 +237,13 @@
 </div>
 
 {{ lecturas_json|json_script:"lecturas-data" }}
+</div>
 {% endblock %}
 
 {% block extra_js %}
+{% include "includes/auto_actualizar.html" %}
 <script>
-(function () {
+function dibujarCisterna() {
     const cfg = document.getElementById('cisterna-config').dataset;
     const pct = parseFloat(cfg.pct) || 0;
     const crit = parseFloat(cfg.critico);
@@ -285,6 +288,9 @@
     svg += '<text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end" font-size="11" fill="#64748b">' + fmt(ult.t) + '</text>';
     svg += '</svg>';
     cont.innerHTML = svg;
-})();
+}
+
+dibujarCisterna();
+autoActualizar('panel-cisterna', "{% url 'usuarios:cisterna' %}", dibujarCisterna);
 </script>
 {% endblock %}

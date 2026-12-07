@@ -89,78 +89,8 @@
             <!-- ===== Columna izquierda: estado ===== -->
             <div class="space-y-6">
 
-                <!-- AGUA DEL ESTANQUE -->
-                <section class="rounded-2xl border-4 bg-white p-5 shadow-sm md:p-6
-                    {% if agua.estado == 'lleno' %}border-emerald-400
-                    {% elif agua.estado == 'medio' %}border-amber-400
-                    {% elif agua.estado == 'critico' %}border-rose-500
-                    {% else %}border-slate-200{% endif %}"
-                    aria-labelledby="agua-titulo">
-
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="agua-titulo" class="flex items-center gap-2 text-xl font-extrabold text-slate-900 md:text-2xl">
-                            <i class='bx bx-droplet text-3xl text-sky-600' aria-hidden="true"></i> Agua del Estanque
-                        </h2>
-
-                        {% if agua %}
-                        <span class="rounded-full px-4 py-1.5 text-base font-extrabold
-                            {% if agua.estado == 'lleno' %}bg-emerald-100 text-emerald-800
-                            {% elif agua.estado == 'medio' %}bg-amber-100 text-amber-800
-                            {% else %}bg-rose-100 text-rose-800{% endif %}">
-                            {% if agua.estado == 'lleno' %}Lleno{% elif agua.estado == 'medio' %}Nivel medio{% else %}Nivel crítico{% endif %}
-                        </span>
-                        {% endif %}
-                    </div>
-
-                    {% if agua %}
-                        <!-- Gauge y detalles: lado a lado si hay espacio, apilados si no (flex-wrap) -->
-                        <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-5">
-
-                            <!-- Gauge semicircular (SVG): el arco se llena según el % de la última lectura -->
-                            <div class="relative w-full max-w-xs flex-[1_1_16rem]
-                                {% if agua.estado == 'lleno' %}text-emerald-500
-                                {% elif agua.estado == 'medio' %}text-amber-500
-                                {% else %}text-rose-600{% endif %}">
-                                <svg viewBox="0 0 180 100" class="w-full" role="img"
-                                     aria-label="Nivel de agua: {{ agua.porcentaje }} por ciento">
-                                    <path d="M 10 90 A 80 80 0 0 1 170 90" fill="none" stroke="#e2e8f0" stroke-width="16" pathLength="100"/>
-                                    <path d="M 10 90 A 80 80 0 0 1 170 90" fill="none" stroke="currentColor" stroke-width="16"
-                                          pathLength="100" stroke-dasharray="{{ agua.porcentaje|stringformat:'f' }} 100"/>
-                                </svg>
-                                <p class="absolute inset-x-0 bottom-0 text-center text-5xl font-extrabold leading-none text-slate-900 md:text-6xl">
-                                    {{ agua.porcentaje }}%
-                                </p>
-                            </div>
-
-                            <!-- Detalles -->
-                            <div class="flex-[1_1_14rem] space-y-2 text-center">
-                                <p class="text-lg font-semibold text-slate-700 md:text-xl">
-                                    {{ agua.litros }} de {{ agua.capacidad }} L
-                                </p>
-                                <p class="text-sm font-medium text-slate-500">
-                                    Crítico bajo 40% · Lleno desde 90%
-                                </p>
-                                <p class="text-base text-slate-600">
-                                    Última lectura: <time datetime="{{ agua.fecha|date:'c' }}">{{ agua.fecha|date:"d/m H:i" }}</time>
-                                </p>
-
-                                {% if agua.estado == 'critico' %}
-                                <p class="rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-base font-bold text-rose-800" role="alert">
-                                    Nivel crítico: bajo este nivel las vacas pueden quedarse sin agua.
-                                </p>
-                                {% endif %}
-
-                                {% if agua.desactualizada %}
-                                <p class="rounded-xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-base font-semibold text-amber-800">
-                                    El sensor no reporta hace más de 10 minutos. Estos datos pueden no ser actuales.
-                                </p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    {% else %}
-                        <p class="text-lg text-slate-600">Aún no hay lecturas del sensor.</p>
-                    {% endif %}
-                </section>
+                <!-- AGUA DEL ESTANQUE (se actualiza sola cada 5 segundos) -->
+                <div id="panel-agua">{% include "_agua.html" %}</div>
 
                 <!-- RESUMEN -->
                 <section class="rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="resumen-titulo">
@@ -246,6 +176,10 @@
 
 {% block extra_js %}
 {% if user.puede_administrar %}
+{% include "includes/auto_actualizar.html" %}
+<script>
+    autoActualizar('panel-agua', "{% url 'usuarios:agua' %}");
+</script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
 
@@ -293,7 +227,6 @@
 
         calendario.render();
 
-        // Cambia de cuadrícula a lista (y al revés) solo cuando cruza el umbral
         new ResizeObserver(() => {
             const ahora = esAncho();
             if (ahora === anterior) return;

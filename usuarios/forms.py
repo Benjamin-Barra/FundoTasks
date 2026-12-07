@@ -11,18 +11,37 @@ ESTILO = (
 #LOGIN Y CREACIÓN DE USUARIOS
 
 class LoginForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': 'Usuario, RUT o contraseña incorrectos. Revisa los datos e inténtalo de nuevo.',
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['username'].label = 'Usuario'
+        self.fields['username'].label = 'Usuario o RUT'
         self.fields['username'].widget.attrs.update({
             'class': ESTILO,
-            'placeholder': 'tu usuario',
+            'placeholder': 'tu usuario o RUT',
         })
         self.fields['password'].label = 'Contraseña'
         self.fields['password'].widget.attrs.update({
             'class': ESTILO,
             'placeholder': '••••••••',
         })
+
+    def clean(self):
+        # Si lo escrito no es un nombre de usuario, se busca como RUT (con o sin puntos y guion)
+        ingresado = self.cleaned_data.get('username')
+        if ingresado and not Usuario.objects.filter(username=ingresado).exists():
+            rut = ingresado.replace('.', '').replace('-', '').replace(' ', '').upper()
+            personal = (
+                Personal.objects.select_related('usuario')
+                .filter(rut=f"{rut[:-1]}-{rut[-1:]}")
+                .first()
+            )
+            if personal:
+                self.cleaned_data['username'] = personal.usuario.username
+        return super().clean()
 
     def confirm_login_allowed(self, user):
         if not user.is_active:

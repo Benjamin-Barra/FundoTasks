@@ -23,7 +23,7 @@ class SeguridadTests(TestCase):
     def test_caso_01a_contrasena_incorrecta(self):
         respuesta = self.login("trabajador", "incorrecta")
         self.assertEqual(respuesta.status_code, 200)
-        self.assertTrue(respuesta.context["form"].non_field_errors())
+        self.assertContains(respuesta, "Usuario, RUT o contraseña incorrectos")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_caso_01b_trabajador_no_abre_listado_personal(self):
@@ -99,6 +99,27 @@ class PersonalTests(TestCase):
         self.client.logout()
         self.client.post(reverse("usuarios:login"), {"username": "trabajador", "password": CLAVE})
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_extra_login_con_usuario_o_rut(self):
+        Personal.objects.create(usuario=self.secretario, nombre="Secretario", rut="1000005-K")
+        casos = (
+            ("trabajador", self.trabajador), ("11111111-1", self.trabajador),
+            ("11.111.111-1", self.trabajador), ("111111111", self.trabajador),
+            ("1.000.005-k", self.secretario),
+        )
+        url = reverse("usuarios:login")
+        for ingresado, usuario in casos:
+            with self.subTest(ingresado=ingresado):
+                self.client.logout()
+                self.client.post(url, {"username": ingresado, "password": CLAVE})
+                self.assertEqual(self.client.session.get("_auth_user_id"), str(usuario.pk))
+
+        self.client.logout()
+        for ingresado, clave in (("11111111-1", "incorrecta"), ("22222222-2", CLAVE), ("-", CLAVE)):
+            with self.subTest(ingresado=ingresado, clave=clave):
+                respuesta = self.client.post(url, {"username": ingresado, "password": clave})
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertNotIn("_auth_user_id", self.client.session)
 
     def form_rut(self, rut):
         return RegistroPersonalForm({

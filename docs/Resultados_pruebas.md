@@ -7,15 +7,15 @@
 
 ## Resumen
 
-Las mismas 28 pruebas automatizadas se ejecutaron sobre el código anterior a las correcciones y sobre el código corregido. Luego se agregó la actualización automática del nivel cada 5 segundos, con 2 pruebas más.
+Las mismas 28 pruebas automatizadas se ejecutaron sobre el código anterior a las correcciones y sobre el código corregido. Luego se agregó la actualización automática del nivel cada 5 segundos y el ingreso con RUT, con 3 pruebas más.
 
 | Ejecución | Pruebas | Conformes | Con falla |
 |---|---|---|---|
 | Antes de las correcciones | 28 | 19 | 9 |
 | Después de las correcciones | 28 | 28 | 0 |
-| Versión final, con actualización automática | 30 | 30 | 0 |
+| Versión final, con actualización automática e ingreso con RUT | 31 | 31 | 0 |
 
-La cobertura de código es de **85 %** (799 sentencias, 119 sin ejecutar), sin contar migraciones ni archivos de prueba.
+La cobertura de código es de **85 %** (807 sentencias, 119 sin ejecutar), sin contar migraciones ni archivos de prueba.
 
 ## Casos del plan de pruebas
 
@@ -60,6 +60,7 @@ La cobertura de código es de **85 %** (799 sentencias, 119 sin ejecutar), sin c
 | Página de alertas: filtro y paginación | Falla (D8) | OK |
 | Repetición semanal y mensual, incluido el día 31 en un mes de 30 días | OK | OK |
 | Panel del agua: muestra la última lectura y exige permisos | No existía | OK |
+| Ingreso con nombre de usuario o RUT, con y sin puntos y guion | No existía | OK |
 | Gráfico con 200 lecturas: se resume en un máximo de 121 puntos | No se probó | OK |
 
 ## Discrepancias y correcciones

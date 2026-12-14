@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 
@@ -36,6 +36,27 @@ def generar_ejecuciones(desde, hasta):
         dia += timedelta(days=1)
 
     EjecucionTarea.objects.bulk_create(nuevas, ignore_conflicts=True)
+
+    completar_dias_pasados()
+
+
+def completar_dias_pasados():
+    """
+    Las tareas de días que ya terminaron y que nadie marcó se dan por completadas
+    automáticamente (a las 23:59 de su día). Las completadas y canceladas no se tocan.
+    """
+    hoy = timezone.localdate()
+    sin_marcar = list(
+        EjecucionTarea.objects.filter(
+            fecha__lt=hoy,
+            estadoEjecucion=EjecucionTarea.EstadoTarea.PENDIENTE,
+        )
+    )
+    for e in sin_marcar:
+        e.estadoEjecucion = EjecucionTarea.EstadoTarea.COMPLETADA
+        e.fechaCompletada = timezone.make_aware(datetime.combine(e.fecha, time(23, 59)))
+
+    EjecucionTarea.objects.bulk_update(sin_marcar, ['estadoEjecucion', 'fechaCompletada'])
 
 
 def contexto_tareas_inicio(usuario, personal=None):

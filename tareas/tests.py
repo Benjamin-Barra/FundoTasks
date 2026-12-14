@@ -105,6 +105,49 @@ class TareasTests(TestCase):
         self.assertTrue(mensual.ocurre_en(date(2026, 4, 30)))   # mes de 30 días: cae el último día
         self.assertFalse(mensual.ocurre_en(date(2026, 3, 30)))
 
+    def test_extra_tareas_de_dias_pasados_se_completan_solas(self):
+        asignacion = AsignacionTarea.objects.create(
+            personal=self.p_ana, tarea=self.crear_tarea(fecha_inicio=self.hoy - timedelta(days=5)),
+            fechaAsignacion=self.hoy - timedelta(days=5),
+        )
+        ayer = EjecucionTarea.objects.create(asignacion=asignacion, fecha=self.hoy - timedelta(days=1))
+        hecha = EjecucionTarea.objects.create(
+            asignacion=asignacion, fecha=self.hoy - timedelta(days=2),
+            estadoEjecucion=EjecucionTarea.EstadoTarea.COMPLETADA, fechaCompletada=timezone.now(),
+        )
+        hora_original = hecha.fechaCompletada
+
+        self.client.force_login(self.ana)
+        self.client.get(reverse("tareas:ini_tareas"))
+
+        ayer.refresh_from_db()
+        hecha.refresh_from_db()
+        hoy = EjecucionTarea.objects.get(asignacion=asignacion, fecha=self.hoy)
+        self.assertTrue(ayer.completada)                        # nadie la marcó: se completó sola
+        self.assertEqual(hecha.fechaCompletada, hora_original)  # la que ya estaba hecha no se toca
+        self.assertFalse(hoy.completada)                        # la de hoy sigue pendiente
+
+    def test_extra_cancelar_tarea(self):
+        asignacion = AsignacionTarea.objects.create(personal=self.p_ana, tarea=self.crear_tarea())
+        ejecucion = EjecucionTarea.objects.create(asignacion=asignacion, fecha=self.hoy)
+        url = reverse("tareas:can_tarea", args=[ejecucion.pk])
+
+        # Un trabajador no puede cancelar
+        self.client.force_login(self.ana)
+        self.client.post(url)
+        ejecucion.refresh_from_db()
+        self.assertFalse(ejecucion.cancelada)
+
+        # El secretario sí, y la tarea cancelada no se completa sola al pasar el día
+        self.client.force_login(self.secretario)
+        self.client.post(url)
+        ejecucion.refresh_from_db()
+        self.assertTrue(ejecucion.cancelada)
+        EjecucionTarea.objects.filter(pk=ejecucion.pk).update(fecha=self.hoy - timedelta(days=1))
+        self.client.get(reverse("tareas:ini_tareas"))
+        ejecucion.refresh_from_db()
+        self.assertTrue(ejecucion.cancelada)
+
     def test_extra_trabajador_ve_calendario_de_todos(self):
         AsignacionTarea.objects.create(personal=self.p_luis, tarea=self.crear_tarea("Ordeña"))
         self.client.force_login(self.ana)

@@ -160,6 +160,21 @@
                             </button>
                         </form>
                         {% endif %}
+
+                        {% if user.puede_administrar and e.estadoEjecucion == 'pendiente' and e.fecha >= hoy %}
+                        <!-- Solo admin / secretario cancelan, y solo tareas pendientes de hoy en adelante -->
+                        <form method="post"
+                              action="{% url 'tareas:can_tarea' e.pk %}"
+                              onsubmit="return confirm('¿Cancelar esta tarea? Ya no se podrá completar.');"
+                              class="mt-4 flex justify-end">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 rounded-xl border-2 border-rose-200 bg-white px-4 py-2 text-base font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-4 focus:ring-rose-200">
+                                <i class='bx bx-x-circle text-xl'></i> Cancelar tarea
+                            </button>
+                        </form>
+                        {% endif %}
                     </article>
                 {% endfor %}
                 {% endif %}

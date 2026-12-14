@@ -127,7 +127,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 SENSOR_API_KEY = config("SENSOR_API_KEY")
 
-EMAIL_HOST_USER = "barradiazbenjamin@gmail.com"
+EMAIL_HOST_USER = "fundotasks@gmail.com"
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587

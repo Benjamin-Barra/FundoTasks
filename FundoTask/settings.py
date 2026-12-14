@@ -29,8 +29,9 @@ SECRET_KEY = 'django-insecure-jct&=d^bv7%pjs$768-p+zj#*b9r691+i34_f3t9_3)n0pwwkz
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-# PARA DESARROLLO   ->  ALLOWED_HOSTS = ["192.168.1.85", "127.0.0.1", "localhost"]
-ALLOWED_HOSTS = ["fundo-tasks-gqzt.vercel.app"]
+# PARA DESARROLLO   ->  
+ALLOWED_HOSTS = ["192.168.1.85", "127.0.0.1", "localhost"]
+# ALLOWED_HOSTS = ["fundo-tasks-gqzt.vercel.app"]
 
 
 # Application definition

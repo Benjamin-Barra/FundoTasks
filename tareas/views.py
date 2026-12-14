@@ -79,6 +79,13 @@ def ver_mis_tareasView(request):
         "total_completadas": sum(1 for e in base if e.completada),
     }
 
+    # Filtro por estado (vacío o inválido = todas). Las tarjetas de resumen no se ven afectadas.
+    estado = request.GET.get('estado', '')
+    if estado not in EjecucionTarea.EstadoTarea.values:
+        estado = ''
+    if estado:
+        todas = [e for e in todas if e.estadoEjecucion == estado]
+
     # Agrupar por momento del turno: inicio -> durante -> fin
     grupos = {}
     for valor, etiqueta in Tarea.MomentoTurno.choices:
@@ -97,6 +104,8 @@ def ver_mis_tareasView(request):
         "rango_hasta": hasta,
         "hoy": timezone.localdate(),
         "hay_filtro": hay_filtro,
+        "estado": estado,
+        "estados": EjecucionTarea.EstadoTarea.choices,
         "hay_tareas": bool(todas),
     })
 
